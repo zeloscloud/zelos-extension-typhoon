@@ -1,0 +1,71 @@
+[project]
+name = "zelos-extension-typhoon"
+version = "0.1.0"
+description = "Typhoon HIL extension for Zelos: trace the signals of a running Typhoon HIL Control Center simulation, read and write its model variables"
+authors = [{ name = "Zelos Cloud", email = "support@zeloscloud.io" }]
+readme = "README.md"
+license = { text = "MIT" }
+# The Typhoon HIL API package supports Python below 3.14.
+requires-python = ">=3.11,<3.14"
+keywords = ["zelos", "extension", "typhoon-hil", "hil", "simulation"]
+dependencies = [
+    # A prerelease floor on the direct dependency is what lets uv resolve one.
+    "zelos-sdk>=0.0.13a1",
+    "rich-click>=1.8.0",
+    # The client for Control Center's HIL API.
+    "typhoon-hil-api>=1.32.2,<2",
+    # Imported directly for the announcement probe and the receive timeout.
+    "pyzmq>=26.2.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/zeloscloud/zelos-extension-typhoon"
+Repository = "https://github.com/zeloscloud/zelos-extension-typhoon"
+Issues = "https://github.com/zeloscloud/zelos-extension-typhoon/issues"
+Documentation = "https://docs.zeloscloud.io/app/extensions/"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=0.24.0",
+    "pre-commit>=4.6.2",
+    "ruff>=0.16.10",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+required-version = ">=0.9.5"
+
+[tool.hatch.build.targets.wheel]
+packages = ["zelos_extension_typhoon"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--log-cli-level=INFO"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = 'py311'
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "SIM",  # flake8-simplify
+    "C4",   # flake8-comprehensions
+    "PTH",  # flake8-use-pathlib
+]
+ignore = [
+    "B008",   # function call in defaults (common in decorators)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
