@@ -1,0 +1,83 @@
+{
+  "$comment": "Typhoon extension configuration schema. See https://docs.zeloscloud.io/sdk/how-to/extension-config/",
+  "type": "object",
+  "title": "Typhoon Configuration",
+  "description": "Configure how the signals of the simulation in Typhoon HIL Control Center on this computer are read. The extension attaches to a running Control Center; it never starts it, loads a model or starts or stops the simulation.",
+  "ui:options": {
+    "autoconfig": "Typhoon/auto_config"
+  },
+  "properties": {
+    "poll_interval": {
+      "type": "number",
+      "title": "Poll Interval (seconds)",
+      "description": "How often every traced signal is read while a model is loaded. Each read is stamped with the host time it was made. When Control Center answers slowly, signals are read less often so its other clients keep their share.",
+      "default": 0.1,
+      "minimum": 0.01,
+      "maximum": 60
+    },
+    "include": {
+      "type": "array",
+      "title": "Include",
+      "description": "Signal name globs to trace (`*` matches any text, `?` one character), e.g. machine 1.* or *.i_a. Empty traces every analog and digital signal.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": []
+    },
+    "exclude": {
+      "type": "array",
+      "title": "Exclude",
+      "description": "Signal name globs not traced, e.g. *PWM_Modulator*. Wins over include.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": []
+    },
+    "advanced": {
+      "type": "object",
+      "title": "Advanced",
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "title": "Prefix",
+          "description": "Trace source the model publishes under, so events read '<prefix>/<component>/<subcomponent>'.",
+          "default": "Typhoon",
+          "ui:placeholder": "Typhoon"
+        },
+        "timeout": {
+          "type": "number",
+          "title": "Call Timeout (seconds)",
+          "description": "How long one request waits for Control Center before the extension detaches and listens for it again.",
+          "default": 3,
+          "minimum": 0.5,
+          "maximum": 5
+        },
+        "log_level": {
+          "type": "string",
+          "title": "Log Level",
+          "description": "Logging verbosity",
+          "enum": [
+            "DEBUG",
+            "INFO",
+            "WARNING",
+            "ERROR"
+          ],
+          "default": "INFO"
+        },
+        "demo": {
+          "type": "boolean",
+          "title": "Demo",
+          "description": "Run the built-in demo model (an inverter driving an induction machine) instead of attaching to Control Center. No Control Center needed.",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "default": {},
+      "ui:options": {
+        "collapsed": true
+      }
+    }
+  }
+}

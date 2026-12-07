@@ -1,0 +1,26 @@
+name = "Typhoon"
+version = "0.1.0"
+description = "Typhoon HIL extension for Zelos: trace the signals of a running Typhoon HIL Control Center simulation, read and write its model variables"
+author = "Zelos Cloud"
+repository = "https://github.com/zeloscloud/zelos-extension-typhoon"
+# At most 20 keywords and 10 categories. Marketplace search matches both, the name, description,
+# author and repository. Zelos AI sees the name, description and keywords, not the categories.
+keywords = ["typhoon-hil", "control-center", "hil", "real-time", "simulation", "power-electronics"]
+categories = ["Simulation", "Industrial"]
+icon = "assets/icon.svg"
+readme = "README.md"
+
+[zelos]
+version = ">=26.0.10"
+
+[config]
+schema = "config.schema.json"
+
+[agent]
+runtime = "python"
+entry = "main.py"
+# The Typhoon HIL API package supports Python below 3.14.
+python_version = "3.11"
+
+[package]
+paths = ["LICENSE", "main.py", "zelos_extension_typhoon"]
