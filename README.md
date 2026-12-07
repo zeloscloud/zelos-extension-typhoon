@@ -86,7 +86,7 @@ zelos actions execute "Typhoon/list_signals" --params '{"pattern":"machine 1.*"}
 zelos actions execute "Typhoon/read_signals" --params '{"names":["Ia","machine 1.mechanical speed"]}'
 zelos actions execute "Typhoon/list_variables" --params '{"pattern":"Vgrid.*"}'
 zelos actions execute "Typhoon/read_variables" --params '{"names":["Vgrid.rms","Frequency"]}'
-zelos actions execute "Typhoon/write_variable" --params '{"name":"Frequency","value":"40"}'
+zelos actions execute "Typhoon/write_variable" --params '{"name":"Frequency","value":40}'
 ```
 
 Model variables are the settings Control Center exposes by name: SCADA inputs, source and machine settings, analog and digital output settings. They are read on request and are not traced.
@@ -96,17 +96,17 @@ Model variables are the settings Control Center exposes by name: SCADA inputs, s
 `write_variable` is the only way the extension changes anything, and it runs only when you call it.
 
 - **Every writable variable.** Any variable `list_variables` shows with write access can be set.
-- **Converted to the variable's type.** `value` is text, converted to the type Control Center lists for the variable:
+- **Converted to the variable's type.** `value` is converted to the type Control Center lists for the variable. Give it as text, as you type it in the app, or as a JSON number, boolean or list, as a script or an AI assistant sends it; both are checked the same way:
 
-  | Type | Value | Example |
-  |------|-------|---------|
-  | `float` | a finite number | `1.23`, `40`, `0x10` |
-  | `unsigned_int` | a whole number | `1` |
-  | `boolean` | `true` / `false` (or `1` / `0`) | `true` |
-  | `string` | the text as typed | `Ia` |
-  | `list` | a JSON list | `[[3, 0.1, 0]]` |
+  | Type | Value | Text | JSON |
+  |------|-------|------|------|
+  | `float` | a finite number | `"1.23"`, `"40"`, `"0x10"` | `1.23`, `40` |
+  | `unsigned_int`, `int` | a whole number | `"1"` | `1` |
+  | `boolean` | `true` / `false` (or `1` / `0`) | `"true"` | `true` |
+  | `string` | the text as typed | `"Ia"` | |
+  | `list` | a list | `"[[3, 0.1, 0]]"` | `[[3, 0.1, 0]]` |
 
-- **Checked first.** A value that cannot be converted, or a number outside the variable's allowed range or allowed values, is refused and nothing is sent. Control Center applies its own checks as well; its refusal is returned as it words it.
+- **Checked first.** A value of another type (`true` for a number, a number for a string), or a number outside the variable's allowed range or allowed values, is refused and nothing is sent. Control Center applies its own checks as well; its refusal is returned as it words it.
 - **Read back.** The result carries the value written, the value read back afterwards, and `confirmed`: true when the two agree. Each write is recorded in `Typhoon/log`.
 - **One attempt.** A write is never repeated. If Control Center does not answer in time, or the action itself times out at the caller, the write may still be applied: read the variable to confirm before writing again.
 - **Not while busy.** While Control Center is not answering, as during a script's model load (`_model.state` is `busy`), a write is refused and nothing is sent.

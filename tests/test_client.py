@@ -10,9 +10,11 @@ import logging
 import math
 import time
 from collections import Counter
+from functools import partial
 from pathlib import Path
 
 import pytest
+from zelos_sdk.actions import ActionExecutionError, ValidationError
 
 from tests.conftest import PORTS, running, thcc_client, wait_until
 from zelos_extension_typhoon import actions
@@ -284,7 +286,15 @@ async def test_write_variable_is_checked_sent_once_and_read_back(control_center,
         }
         assert (await write("Vgrid.use_harmonics", "true"))["read_back"] is True
         assert (await write("output.hil0.ao1.signal", "Ia"))["read_back"] == "Ia"
-        assert (fake.variables["Frequency"], fake.calls.count("model_write")) == (41.0, 3)
+        # As an assistant sends it: a JSON number through the action's own field.
+        run = actions.write_variable._action.execute
+        done = await asyncio.to_thread(partial(run, name="Frequency", value=41))
+        assert (done.value["value"], done.value["confirmed"]) == (41.0, True)
+        with pytest.raises(ActionExecutionError, match="is a number, got 'true'"):
+            await asyncio.to_thread(partial(run, name="Frequency", value=True))
+        with pytest.raises(ValidationError, match="Must be text, a number"):
+            await asyncio.to_thread(partial(run, name="Frequency", value={"v": 41}))
+        assert (fake.variables["Frequency"], fake.calls.count("model_write")) == (41.0, 4)
         assert "Wrote Frequency = 41.0 (read back 41.0)" in caplog.text  # in the trace log
         # What does not fit the variable is refused here and never sent. Control Center
         # itself would take the NaN.
@@ -293,11 +303,11 @@ async def test_write_variable_is_checked_sent_once_and_read_back(control_center,
             ("Frequency", "nan", "finite"),
             ("Frequency", "fast", "is a number"),
             ("Cdc", "1", "read-only"),
-            ("Nope", "1", "Unknown variable"),
+            ("frequency", "1", "Unknown variable 'frequency'; did you mean 'Frequency'"),
         ):
             with pytest.raises(ValueError, match=why):
                 await write(name, value)
-        assert fake.calls.count("model_write") == 3
+        assert fake.calls.count("model_write") == 4
         # Control Center's own refusal is the error, its text included.
         with pytest.raises(ValueError, match="'Nope' analog signal cannot be found"):
             await write("output.hil0.ao1.signal", "Nope")
@@ -335,7 +345,7 @@ async def test_write_variable_is_checked_sent_once_and_read_back(control_center,
             await write("Frequency", "44")
         fake.stalled = False
         await wait_until(lambda: client._connected, 10.0)
-    assert fake.calls.count("model_write") == sent == 5
+    assert fake.calls.count("model_write") == sent == 6
     assert fake.variables["Frequency"] == 43.0
 
 

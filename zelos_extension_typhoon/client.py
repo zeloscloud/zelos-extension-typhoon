@@ -610,7 +610,7 @@ class TyphoonClient:
         self._require_attached()
         found = next((s for s in self.signals if s.name in (name, name.strip())), None)
         if found is None:
-            raise ValueError(f"Unknown signal '{name}'; use list_signals")
+            raise mdl.unknown("signal", name, (s.name for s in self.signals))
         return found
 
     def describe(self, signal: Signal) -> dict[str, Any]:

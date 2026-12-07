@@ -7,6 +7,7 @@ out without ever re-pointing a name.
 
 from __future__ import annotations
 
+import difflib
 import enum
 import json
 import math
@@ -105,10 +106,14 @@ def _finite(token: str) -> float:
     return number
 
 
-def new_value(name: str, text: str, attributes: Mapping[str, Any]) -> Any:
-    """The value to write to model variable `name`: what a user typed, as the type
-    Control Center lists for the variable (`att_value_type`), checked against its
-    `att_access_rights`, `att_allowed_value_range` and `att_allowed_values`.
+def new_value(name: str, value: Any, attributes: Mapping[str, Any]) -> Any:
+    """The value to write to model variable `name`: what a user typed, or the JSON
+    number, boolean or list a caller sent, as the type Control Center lists for the
+    variable (`att_value_type`), checked against its `att_access_rights`,
+    `att_allowed_value_range` and `att_allowed_values`.
+
+    A JSON value is read as the text a user would type for it, so both go through
+    the same checks; a whole float reads as its integer (40 may arrive as 40.0).
 
     Control Center checks access, range, allowed values, signal names and list
     shapes itself. It also takes NaN, a boolean for a number, a fraction-less
@@ -121,8 +126,15 @@ def new_value(name: str, text: str, attributes: Mapping[str, Any]) -> Any:
     kind = attributes.get("att_value_type")
     if "write" not in str(attributes.get("att_access_rights")):
         raise ValueError(f"'{name}' is read-only")
-    text = str(text).strip()
+    if isinstance(value, str):
+        text = value.strip()
+    elif isinstance(value, float) and value.is_integer():
+        text = str(int(value))
+    else:
+        text = json.dumps(value)
     if kind == "string":
+        if not isinstance(value, str):
+            raise ValueError(f"'{name}' is text, got {text}")
         return text
     if kind == "boolean":
         if text.lower() not in _BOOLEANS:
@@ -162,6 +174,13 @@ def new_value(name: str, text: str, attributes: Mapping[str, Any]) -> Any:
     if allowed and value not in allowed:
         raise ValueError(f"'{name}' must be one of {list(allowed)}, got {value:g}")
     return value
+
+
+def unknown(what: str, name: str, known: Iterable[str]) -> ValueError:
+    """The error for a name the model does not hold, with the closest it does."""
+    close = difflib.get_close_matches(name, list(known), n=3, cutoff=0.7)
+    hint = f"did you mean {', '.join(map(repr, close))}? " if close else ""
+    return ValueError(f"Unknown {what} '{name}'; {hint}use list_{what}s")
 
 
 # ─── Filters and layout ─────────────────────────────────────────────────────

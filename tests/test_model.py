@@ -73,7 +73,24 @@ def test_new_value_has_the_variable_type_or_is_refused():
     assert mdl.new_value("o", " machine 1.speed ", routed) == "machine 1.speed"
     harmonics = {"att_value_type": "list", "att_access_rights": "read_write"}
     assert mdl.new_value("h", "[[3, 0.1, 0]]", harmonics) == [[3, 0.1, 0]]
+    # A caller's JSON value reads as its text: the same type and the same checks,
+    # whether a whole number arrives as 1 or as 1.0.
+    forty = mdl.new_value("f", 40, ranged)
+    assert forty == 40.0 and isinstance(forty, float)
+    assert [type(mdl.new_value("s", v, switch)) for v in (1, 1.0)] == [int, int]
+    assert [mdl.new_value("b", v, flag) for v in (True, 1, 1.0, False)] == [True, True, True, False]
+    assert mdl.new_value("h", [[3, 0.1, 0]], harmonics) == [[3, 0.1, 0]]
     for text, attributes in (
+        (150, ranged),
+        (True, ranged),
+        (float("nan"), ranged),
+        ([1], ranged),
+        (True, switch),
+        (0.5, switch),
+        (2, flag),
+        (40, routed),
+        ([[3, float("inf"), 0]], harmonics),
+        ({"a": 1}, harmonics),
         ("100.5", ranged),
         ("-1", ranged),
         ("inf", ranged),

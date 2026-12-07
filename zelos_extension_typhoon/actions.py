@@ -19,6 +19,8 @@ from pathlib import PureWindowsPath
 from typing import TYPE_CHECKING, Any
 
 import zelos_sdk
+from zelos_sdk.actions import TextField, ValidationError
+from zelos_sdk.actions.fields import register_field_type
 
 from zelos_extension_typhoon import model as mdl
 from zelos_extension_typhoon.client import MaybeApplied
@@ -114,6 +116,19 @@ def read_signals(names: list[str]) -> dict[str, Any]:
 MAX_VARIABLES = 20
 
 
+@register_field_type("typhoon_value")
+class ValueField(TextField):
+    """Text in the form. A caller's JSON number, boolean or list is taken as it is:
+    an assistant writes a number to a numeric variable as a number."""
+
+    def validate(self, value: Any, form_data: dict[str, Any] | None = None) -> Any:
+        if isinstance(value, (bool, int, float, list)):
+            return value
+        if value is not None and not isinstance(value, str):
+            raise ValidationError(self.name, "Must be text, a number, true / false or a list")
+        return super().validate(value, form_data)
+
+
 def _submit(what: str, fn: Any, *args: Any, write: bool = False) -> Any:
     """Run on the client's worker; Control Center's refusal is the caller's error."""
     try:
@@ -187,13 +202,14 @@ def read_variables(names: list[str]) -> dict[str, Any]:
     "writes on its own.",
 )
 @zelos_sdk.action.text("name", title="Name", description="A writable variable; see list_variables")
-@zelos_sdk.action.text(
+@zelos_sdk.action.input(
     "value",
+    type="typhoon_value",
     title="Value",
-    description="Text, converted to the variable's type: a number (1.23, or hex as 0x...), "
-    "true / false, text, or a list as JSON ([[3, 0.1, 0]])",
+    description="Converted to the variable's type. Text or a JSON value: a number (1.23, "
+    "or hex as the text 0x...), true / false, text, or a list ([[3, 0.1, 0]])",
 )
-def write_variable(name: str, value: str) -> dict[str, Any]:
+def write_variable(name: str, value: Any) -> dict[str, Any]:
     client = _get_client()
     name = name.strip()
     # The write is sent only while its answer can still reach whoever asked.
@@ -201,12 +217,12 @@ def write_variable(name: str, value: str) -> dict[str, Any]:
 
     def write(link: Link) -> tuple[Any, Any, str]:
         try:
-            attributes = link.variables().get(name)
+            variables = link.variables()
         except Disconnected as e:
             raise RuntimeError(f"Write to '{name}' not sent: {e}") from None
-        if attributes is None:
-            raise ValueError(f"Unknown variable '{name}'; use list_variables")
-        new = mdl.new_value(name, value, attributes)
+        if name not in variables:
+            raise mdl.unknown("variable", name, variables)
+        new = mdl.new_value(name, value, variables[name])
         if time.monotonic() > send_by:
             raise TimeoutError(f"Write to '{name}' not sent: Control Center answered too slowly")
         try:
