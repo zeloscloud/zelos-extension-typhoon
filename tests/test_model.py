@@ -56,6 +56,11 @@ def test_include_exclude():
         mdl.NameFilter.parse([" "])
 
 
+def test_unknown_name_suggests_the_closest():
+    assert "did you mean 'Ia'? use list_signals" in str(mdl.unknown("signal", "ia", ["Ia", "Vdc"]))
+    assert str(mdl.unknown("signal", "x", ["Ia"])) == "Unknown signal 'x'; use list_signals"
+
+
 def test_new_value_has_the_variable_type_or_is_refused():
     ranged = {"att_value_type": "float", "att_access_rights": "read_write"}
     ranged["att_allowed_value_range"] = [0.0, 100.0]

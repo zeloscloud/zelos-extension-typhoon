@@ -177,8 +177,10 @@ def new_value(name: str, value: Any, attributes: Mapping[str, Any]) -> Any:
 
 
 def unknown(what: str, name: str, known: Iterable[str]) -> ValueError:
-    """The error for a name the model does not hold, with the closest it does."""
-    close = difflib.get_close_matches(name, list(known), n=3, cutoff=0.7)
+    """The error for a name the model does not hold, with the closest it does
+    (case aside: `ia` finds `Ia`)."""
+    folded = {k.casefold(): k for k in known}
+    close = [folded[c] for c in difflib.get_close_matches(name.casefold(), folded, 3, 0.7)]
     hint = f"did you mean {', '.join(map(repr, close))}? " if close else ""
     return ValueError(f"Unknown {what} '{name}'; {hint}use list_{what}s")
 
