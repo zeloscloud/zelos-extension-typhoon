@@ -19,7 +19,7 @@ just package      # zelos extensions package .
 | Path | Role |
 |------|------|
 | `main.py` | Click entry point; re-exports `ACTION_PREFIX` |
-| `zelos_extension_typhoon/__init__.py` | `ACTION_PREFIX = "Typhoon HIL"` - must match `name` in `extension.toml` |
+| `zelos_extension_typhoon/__init__.py` | `ACTION_PREFIX = "Typhoon"` - must match `name` in `extension.toml` |
 | `zelos_extension_typhoon/model.py` | `State`, `Signal`, trace names, collisions, `NameFilter`, `layout` |
 | `zelos_extension_typhoon/link.py` | `Link` protocol, announcement `probe`, `ThccLink` (the Typhoon HIL API stub behind a read allow-list), error classes |
 | `zelos_extension_typhoon/client.py` | `TyphoonClient` (attach, discovery, jobs, re-attach, rotation, `submit`) and `TyphoonRunner` (loop, signals) |

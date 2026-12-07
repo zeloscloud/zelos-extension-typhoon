@@ -52,7 +52,7 @@ FAILURES_BEFORE_REATTACH = 5
 # An action waits three call timeouts (`action_wait`) and must answer inside the
 # agent's 30 s action deadline: past it the caller is told of a timeout while a
 # write could still go out.
-MAX_TIMEOUT = 8.0
+MAX_TIMEOUT = 5.0
 # Simulation time refused this many state reads in a row with a model loaded: this
 # Control Center gives none, and the model is traced without it.
 SIM_TIME_REFUSALS = 3

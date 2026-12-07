@@ -1,4 +1,4 @@
-# Zelos Typhoon HIL
+# Zelos Typhoon
 
 A Zelos extension for Typhoon HIL Control Center. Trace every analog and digital signal of the simulation running in Control Center, live, in the Zelos App. It attaches to the Control Center already open on the computer: it never starts Control Center, loads a model, or starts or stops the simulation. A model variable changes only when you write it with an action.
 
@@ -48,7 +48,7 @@ Globs match the whole Control Center signal name: `*` is any text, `?` one chara
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `prefix` | `Typhoon` | Trace source |
-| `timeout` | `3` s | Wait for one Control Center request (at most 8 s) |
+| `timeout` | `3` s | Wait for one Control Center request (at most 5 s) |
 | `log_level` | `INFO` | Logging verbosity |
 | `demo` | off | Built-in demo model instead of Control Center |
 
@@ -82,11 +82,11 @@ Analog signals are traced as floats, digital signals as integers. Each poll is s
 | `write_variable` | Set one model variable and read it back; the value is converted to the variable's type |
 
 ```bash
-zelos actions execute "Typhoon HIL/list_signals" --params '{"pattern":"machine 1.*"}'
-zelos actions execute "Typhoon HIL/read_signals" --params '{"names":["Ia","machine 1.mechanical speed"]}'
-zelos actions execute "Typhoon HIL/list_variables" --params '{"pattern":"Vgrid.*"}'
-zelos actions execute "Typhoon HIL/read_variables" --params '{"names":["Vgrid.rms","Frequency"]}'
-zelos actions execute "Typhoon HIL/write_variable" --params '{"name":"Frequency","value":"40"}'
+zelos actions execute "Typhoon/list_signals" --params '{"pattern":"machine 1.*"}'
+zelos actions execute "Typhoon/read_signals" --params '{"names":["Ia","machine 1.mechanical speed"]}'
+zelos actions execute "Typhoon/list_variables" --params '{"pattern":"Vgrid.*"}'
+zelos actions execute "Typhoon/read_variables" --params '{"names":["Vgrid.rms","Frequency"]}'
+zelos actions execute "Typhoon/write_variable" --params '{"name":"Frequency","value":"40"}'
 ```
 
 Model variables are the settings Control Center exposes by name: SCADA inputs, source and machine settings, analog and digital output settings. They are read on request and are not traced.

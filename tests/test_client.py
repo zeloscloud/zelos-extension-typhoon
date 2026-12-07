@@ -348,7 +348,7 @@ async def test_auto_config_reports_the_running_control_center(control_center, mo
     fake = control_center()
     found = await asyncio.to_thread(actions.auto_config)
     assert found["status"] == "success" and found["config"] == {}
-    assert "2026.4: im_open_loop.cpd running, 8 signals" in found["message"]
+    assert "2026.4 has im_open_loop.cpd running, 8 signals" in found["message"]
     fake.loaded = False
     assert "no model loaded" in (await asyncio.to_thread(actions.auto_config))["message"]
     assert set(fake.calls) <= READ_METHODS
@@ -356,12 +356,12 @@ async def test_auto_config_reports_the_running_control_center(control_center, mo
 
 async def test_shutdown_is_bounded_when_control_center_never_answers(control_center):
     fake = control_center()
-    client = thcc_client(timeout=8.0)
+    client = thcc_client(timeout=5.0)
     try:
         async with running(client) as (runner, _):
             await wait_until(lambda: client._poll_count >= 1, 10.0)
             fake.stalled = True
-            await asyncio.sleep(0.3)  # a call is outstanding now, for up to 8 s
+            await asyncio.sleep(0.3)  # a call is outstanding now, for up to 5 s
             started = time.monotonic()
         assert runner.wedged and time.monotonic() - started < 4.5
     finally:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zelos Typhoon HIL Extension - CLI entry point.
+"""Zelos Typhoon Extension - CLI entry point.
 
 Modes:
 
@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 @click.option("--demo", is_flag=True, help="Run in demo mode with the built-in demo model")
 @click.pass_context
 def cli(ctx: click.Context, demo: bool) -> None:
-    """Zelos Typhoon HIL Extension - trace the signals of a running simulation.
+    """Zelos Typhoon Extension - trace the signals of a running simulation.
 
     Without a subcommand this starts in app mode using the configuration saved
     by the Zelos App. Use --demo or the 'demo' subcommand for the demo model,
@@ -87,7 +87,7 @@ def trace(
         uv run main.py trace
         uv run main.py trace --include 'machine 1.*' --exclude '*PWM*' -i 0.05
     """
-    logger.info("Starting Typhoon HIL trace")
+    logger.info("Starting Typhoon trace")
     app_mode.run_config(
         {
             "poll_interval": poll_interval,

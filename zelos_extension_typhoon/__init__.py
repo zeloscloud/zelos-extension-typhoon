@@ -1,4 +1,4 @@
-"""Zelos Typhoon HIL Extension - Typhoon HIL Control Center support for Zelos.
+"""Zelos Typhoon Extension - Typhoon HIL Control Center support for Zelos.
 
 This extension provides:
 - The running simulation traced: every analog and digital signal, polled by name
@@ -17,7 +17,7 @@ from zelos_extension_typhoon.client import TyphoonClient
 #:
 #: Matches `name` in `extension.toml`, which is what a user sees in the
 #: extension list, so the address they read there is the address they type.
-ACTION_PREFIX = "Typhoon HIL"
+ACTION_PREFIX = "Typhoon"
 
 __all__ = ["ACTION_PREFIX", "TyphoonClient"]
 

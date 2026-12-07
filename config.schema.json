@@ -1,10 +1,10 @@
 {
-  "$comment": "Typhoon HIL extension configuration schema. See https://docs.zeloscloud.io/sdk/how-to/extension-config/",
+  "$comment": "Typhoon extension configuration schema. See https://docs.zeloscloud.io/sdk/how-to/extension-config/",
   "type": "object",
-  "title": "Typhoon HIL Configuration",
+  "title": "Typhoon Configuration",
   "description": "Configure how the signals of the simulation in Typhoon HIL Control Center on this computer are read. The extension attaches to a running Control Center; it never starts it, loads a model or starts or stops the simulation.",
   "ui:options": {
-    "autoconfig": "Typhoon HIL/auto_config"
+    "autoconfig": "Typhoon/auto_config"
   },
   "properties": {
     "poll_interval": {
@@ -52,7 +52,7 @@
           "description": "How long one request waits for Control Center before the extension detaches and listens for it again.",
           "default": 3,
           "minimum": 0.5,
-          "maximum": 8
+          "maximum": 5
         },
         "log_level": {
           "type": "string",

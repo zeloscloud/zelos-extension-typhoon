@@ -1,4 +1,4 @@
-"""Typhoon HIL actions, free functions registered under `<ACTION_PREFIX>/<name>`.
+"""Typhoon actions, free functions registered under `<ACTION_PREFIX>/<name>`.
 
 Free functions, not client methods: one surface whether or not a client runs.
 Failures raise: the protocol reads its verdict from an exception, so
@@ -276,7 +276,7 @@ def auto_config() -> dict[str, Any]:
         found = f"{PureWindowsPath(model).name} {state.value}, {signals} signals"
     return {
         "status": "success",
-        "message": f"Found Control Center {version}: {found}. Nothing to configure.",
+        "message": f"Control Center {version} has {found}. No settings are needed.",
         "config": {},
     }
 
@@ -295,5 +295,5 @@ def register_actions(registry: ActionsRegistry) -> list[str]:
         if inspect.isfunction(obj) and hasattr(obj, "_action"):
             registry.register(obj, name=name)
             registered.append(name)
-    logger.info("Registered %d Typhoon HIL actions", len(registered))
+    logger.info("Registered %d Typhoon actions", len(registered))
     return registered
