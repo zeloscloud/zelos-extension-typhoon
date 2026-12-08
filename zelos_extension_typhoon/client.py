@@ -170,6 +170,7 @@ class TyphoonClient:
         self._analog: list[Signal] = []
         self._digital: list[Signal] = []
         self._described = False  # the model as it is now has been described
+        self._logged: tuple[Any, ...] | None = None  # the model line last logged
         self._refusal = ""  # a refused read's text, judged at the next state read
         self._no_sim_time = 0  # simulation time refusals in a row
         self._health_job = _Job(HEALTH_INTERVAL, self._poll_health)
@@ -198,10 +199,10 @@ class TyphoonClient:
 
     def _declare(self, event: str, fields: list[Declared]) -> None:
         assert self._source is not None
-        self._declared[event] = fields
         self._trace_events[event] = self._source.add_event(
             event, [zelos_sdk.TraceEventFieldMetadata(*f) for f in fields]
         )
+        self._declared[event] = fields  # after: a refused schema is not declared
 
     def _declare_events(self, events: dict[str, list[Signal]]) -> list[str]:
         """Declare new events; a declared event whose fields changed takes the new set
@@ -241,16 +242,26 @@ class TyphoonClient:
             self._source, self._trace_events = None, {}
             if handler:
                 handler.trace_source = handler.trace_event = None
-            source = zelos_sdk.TraceSource(name)
-            events = {
-                event: source.add_event(event, [zelos_sdk.TraceEventFieldMetadata(*f) for f in fs])
-                for event, fs in self._declared.items()
-                if fs
-            }
-            self._source, self._trace_events = source, events
-            if handler:
-                handler.trace_source = source
-                handler.trace_event = source.add_event(LOG_EVENT, schemas.Log)
+            try:
+                source = zelos_sdk.TraceSource(name)
+                events = {
+                    event: source.add_event(
+                        event, [zelos_sdk.TraceEventFieldMetadata(*f) for f in fs]
+                    )
+                    for event, fs in self._declared.items()
+                    if fs
+                }
+                self._source, self._trace_events = source, events
+            except Exception:
+                # A refused schema must not leave the client without a source: start
+                # over on a new one; the next description declares its events again.
+                source = None
+                self.start(zelos_sdk.TraceSource(name), handler)
+                raise
+            finally:
+                if handler:
+                    handler.trace_source = self._source
+                    handler.trace_event = self._source.add_event(LOG_EVENT, schemas.Log)
 
     # ─── Worker thread ──────────────────────────────────────────────────────
 
@@ -345,6 +356,7 @@ class TyphoonClient:
         """No model to speak of. Declared events stay: the same model loaded again
         continues its segment."""
         self.info, self.signals = {}, []
+        self._logged = None
         self._traced, self._analog, self._digital = set(), [], []
 
     def _describe(self) -> tuple[dict[str, Any], list[Signal]]:
@@ -372,8 +384,7 @@ class TyphoonClient:
         self._analog = [s for s in traced if not s.digital]
         self._digital = [s for s in traced if s.digital]
         self._described = True
-        logger.info(
-            "Model %s (%s): %d analog and %d digital signals; tracing %d in %d events",
+        summary = (
             self._model_name(),
             self.info.get("device", ""),
             sum(1 for s in signals if not s.digital),
@@ -381,6 +392,11 @@ class TyphoonClient:
             len(self._traced),
             len(events),
         )
+        if summary != self._logged:  # once: reads refused for a while describe it every second
+            self._logged = summary
+            logger.info(
+                "Model %s (%s): %d analog and %d digital signals; tracing %d in %d events", *summary
+            )
 
     def _model_name(self) -> str:
         """The model's file name; Control Center reports the path in its own OS's form."""

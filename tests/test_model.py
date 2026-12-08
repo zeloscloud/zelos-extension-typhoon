@@ -36,6 +36,15 @@ def test_collisions_keep_every_signal():
         ("a", "x_1_3", True, 0),
     ]
     assert list(mdl.layout(signals)) == ["a", "signals"]
+    # A trace matches names without regard to case, and every row has a `time_ns`.
+    signals = mdl.to_signals([["Bus.Vabc", "Bus.VABC", "BUS.Ia", "LOG.x", "time_ns"]], [])
+    assert [(s.event, s.field) for s in signals] == [
+        ("Bus", "Vabc"),
+        ("Bus", "VABC_2"),
+        ("Bus", "Ia"),
+        ("LOG_2", "x"),
+        ("signals", "time_ns_2"),
+    ]
 
 
 def test_include_exclude():

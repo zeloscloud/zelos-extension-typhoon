@@ -5,7 +5,15 @@ All notable changes to Zelos Typhoon Extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0]
+## [0.1.2]
+
+### Fixed
+- Signal names that differ only in case (`Vabc` and `VABC` in one component) are both traced, the second as `<name>_2`; components spelled `Bus` and `BUS` share one event
+- A signal named `time_ns` is traced as `time_ns_2`: every row carries its own `time_ns`
+- A model whose events the trace refuses no longer stops the models loaded after it
+- The model summary is logged once per change
+
+## [0.1.1]
 
 ### Added
 - Attach to the Typhoon HIL Control Center running on this computer; it is found by its announcement and never started

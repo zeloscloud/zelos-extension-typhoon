@@ -68,7 +68,7 @@ A signal name is split on its last `.` into event and field; earlier dots become
 | `Typhoon/_model` | connected, state (`running`, `stopped`, `no_model`, `busy`, `disconnected`), model file, counters, poll time, poll rate, simulation time, last error |
 | `Typhoon/log` | the extension's log |
 
-Analog signals are traced as floats, digital signals as integers. Each poll is stamped once, with the host time of the read. Characters a trace name cannot hold become `_` (`HIL0 Capture/Scope Trigger` is `HIL0 Capture_Scope Trigger`); two names that end up equal are both traced, the second as `<name>_2`.
+Analog signals are traced as floats, digital signals as integers. Each poll is stamped once, with the host time of the read. Characters a trace name cannot hold become `_` (`HIL0 Capture/Scope Trigger` is `HIL0 Capture_Scope Trigger`); two names that end up equal, or that differ only in case, are both traced, the second as `<name>_2`. Components whose names differ only in case share one event; a signal named `time_ns` is traced as `time_ns_2`.
 
 ## Actions
 
