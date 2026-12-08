@@ -1,5 +1,5 @@
 name = "Typhoon"
-version = "0.1.1"
+version = "0.1.2"
 description = "Typhoon HIL extension for Zelos: trace the signals of a running Typhoon HIL Control Center simulation, read and write its model variables"
 author = "Zelos Cloud"
 repository = "https://github.com/zeloscloud/zelos-extension-typhoon"
