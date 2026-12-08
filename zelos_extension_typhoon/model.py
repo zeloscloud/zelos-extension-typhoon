@@ -66,25 +66,31 @@ def trace_names(name: str) -> tuple[str, str]:
     head, _, last = name.rpartition(".")
     event = "/".join(p for p in head.split(".") if p.strip()) or FLAT_EVENT
     event = zelos_sdk.sanitize_name(event, kind="event")
-    if event in RESERVED:
+    if event.lower() in RESERVED:
         event = f"{event}_2"
     return event, zelos_sdk.sanitize_name(last, kind="field")
 
 
 def to_signals(analog: Sequence[Sequence[str]], digital: Sequence[Sequence[str]]) -> list[Signal]:
     """Flatten the per-device lists, analog first. A trace name taken twice gets
-    `_2`, `_3` in list order: every signal is traced, none re-pointed."""
+    `_2`, `_3` in list order: every signal is traced, none re-pointed.
+
+    A trace matches names without regard to case: `Vabc` and `VABC` are one name
+    taken twice, and events spelled `Bus` and `BUS` are one event, in the first
+    spelling. `time_ns` is every row's own time column."""
     out: list[Signal] = []
     taken: set[tuple[str, str]] = set()
+    spelled: dict[str, str] = {}
     for is_digital, groups in ((False, analog), (True, digital)):
         for device, names in enumerate(groups or ()):
             for name in names:
                 event, base = trace_names(name)
+                event = spelled.setdefault(event.lower(), event)
                 field, n = base, 1
-                while (event, field) in taken:
+                while (event, field.lower()) in taken or field.lower() == "time_ns":
                     n += 1
                     field = f"{base}_{n}"
-                taken.add((event, field))
+                taken.add((event, field.lower()))
                 out.append(Signal(name, is_digital, device, event, field))
     return out
 

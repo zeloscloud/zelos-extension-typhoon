@@ -88,7 +88,7 @@ Control Center serializes API calls across clients, and how long a call takes va
 - Simulation time is not essential: refused `SIM_TIME_REFUSALS` state reads in a row with a model loaded, it is no longer asked for until the next attach or model load, and the model is traced without it. Fewer refusals are the unload case above.
 - `signals` is a list and `_traced` a set of `Signal`: an analog and a digital signal can share a Control Center name, and both are traced (`name`, `name_2`). `read_signals` by that name reads the analog one.
 - A detach forgets the model (`_forget`); the declared events stay.
-- Trace names: split on the last `.`; names that collide after sanitising get `_2`, `_3` in list order. An event named like `log` is renamed `log_2`; `_model` cannot collide (the sanitiser strips a leading underscore).
+- Trace names: split on the last `.`; names that collide after sanitising, or differ only in case (a trace matches names without it), get `_2`, `_3` in list order; events that differ only in case share the first spelling. An event named like `log` is renamed `log_2`; `_model` cannot collide (the sanitiser strips a leading underscore).
 - Fields added to, removed from or retyped in a declared event rotate the source (a schema is fixed per `TraceSource` instance); new events are declared in place. With no model the declared events stay, so the same model loaded again continues its segment.
 - Rows: every row carries every field of its event, analog as Float64 and digital as Int32, one mid-request host stamp per poll (`log_at`).
 - `RpcTimeout` or a ZeroMQ error is `Disconnected`: health reports it, the probe listens again every `retry_interval`, the stub is rebuilt on the port the next announcement names.

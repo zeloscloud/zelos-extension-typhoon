@@ -10,6 +10,7 @@ import logging
 import math
 import time
 from collections import Counter
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from zelos_sdk.actions import ActionExecutionError, ValidationError
 
 from tests.conftest import PORTS, running, thcc_client, wait_until
 from zelos_extension_typhoon import actions
+from zelos_extension_typhoon import model as mdl
 from zelos_extension_typhoon.cli import app
 from zelos_extension_typhoon.client import NotSent, TyphoonClient
 from zelos_extension_typhoon.demo import DemoLink, DemoModel
@@ -172,10 +174,15 @@ async def test_stopped_model_swapped_is_described_again(control_center, caplog):
         await wait_until(lambda: len(rows.of("signals", "Ia")) >= 3, 10.0)  # reads answer
         assert (health(rows)["state"], health(rows)["sim_time"]) == ("stopped", 0.0)
         fake.model = r"C:\Users\dev\models\other.cpd"
-        fake.analog = {**fake.analog, "Vdc": 600.0}
+        # `VDC` differs from `Vdc` only in case, which a trace cannot hold: renamed.
+        fake.analog = {**fake.analog, "Vdc": 600.0, "VDC": 601.0}
         fake.digital = {**fake.digital, "Vdc": 1}  # a name both kinds hold: both traced
-        await wait_until(lambda: rows.of("signals", "Vdc") and rows.of("signals", "Vdc_2"), 10.0)
-        assert (rows.of("signals", "Vdc")[-1][1], rows.of("signals", "Vdc_2")[-1][1]) == (600.0, 1)
+        await wait_until(lambda: rows.of("signals", "Vdc") and rows.of("signals", "Vdc_3"), 10.0)
+        assert [rows.of("signals", f)[-1][1] for f in ("Vdc", "VDC_2", "Vdc_3")] == [
+            600.0,
+            601.0,
+            1,
+        ]
         assert actions.list_signals("Vdc")["count"] == 2
         assert health(rows)["model"] == "other.cpd" and client.status()["errors"] == 0
         # Closed from HIL SCADA: the simulation time read errors just before the
@@ -186,6 +193,28 @@ async def test_stopped_model_swapped_is_described_again(control_center, caplog):
         await wait_until(lambda: client.state is State.NO_MODEL, 10.0)
         assert client.status()["errors"] == 0
         assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
+
+
+async def test_a_refused_event_does_not_stop_the_next_model(control_center, monkeypatch):
+    """Whatever makes the trace refuse a model's events (here: two names that differ only
+    in case, left as they are), the model loaded after it is traced."""
+    real = mdl.to_signals
+
+    def as_listed(*lists):
+        return [replace(s, field="IA") if s.name == "IA" else s for s in real(*lists)]
+
+    monkeypatch.setattr(mdl, "to_signals", as_listed)
+    fake = control_center(running=False)
+    client = thcc_client()
+    async with running(client) as (_, rows):
+        await wait_until(lambda: len(rows.of("signals", "Ia")) >= 3, 10.0)
+        fake.model, good = r"C:\Users\dev\models\refused.cpd", dict(fake.analog)
+        fake.analog = {**good, "IA": 1.0}
+        await wait_until(lambda: "differ only in case" in (client.last_error or ""), 10.0)
+        fake.model, fake.analog = r"C:\Users\dev\models\next.cpd", {**good, "Vdc": 600.0}
+        await wait_until(lambda: len(rows.of("signals", "Vdc")) >= 3, 15.0)
+        assert health(rows)["model"] == "next.cpd"
+        assert client.status()["traced_signals"] == len(fake.analog) + len(fake.digital)
 
 
 async def test_no_simulation_time_does_not_stop_the_trace(control_center, caplog):
